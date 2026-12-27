@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="职途罗盘：面向实习与校招的本地求职投递管理工具。">
+  <title>职途罗盘 · 求职投递管理</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232e5cf6'/%3E%3Cpath d='M43 21 36 36 21 43l7-15 15-7Z' fill='white'/%3E%3Ccircle cx='32' cy='32' r='2.8' fill='%232e5cf6'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --canvas:#f5f7fb; --surface:#ffffff; --surface-soft:#f8faff; --ink:#192336;
+      --muted:#64748b; --faint:#8793a5; --line:#e3e9f1; --accent:#315efb;
+      --accent-hover:#214de7; --accent-soft:#edf2ff; --success:#14816b;
+      --warning:#ad6516; --danger:#b74b50; --shadow:0 18px 48px rgba(25,39,75,.075);
+      font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      color:var(--ink); background:var(--canvas); font-synthesis:none;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-width:320px;font-size:14px;line-height:1.55}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:not-allowed;opacity:.48}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    :focus-visible{outline:3px solid rgba(49,94,251,.34);outline-offset:3px}
+    .app-shell{display:grid;grid-template-columns:242px minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;padding:30px 18px 22px;background:#152137;color:#fff;display:flex;flex-direction:column;z-index:5}
+    .brand{display:flex;align-items:center;gap:12px;padding:3px 12px 30px}
+    .brand-mark{width:42px;height:42px;flex:none;filter:drop-shadow(0 5px 12px rgba(92,123,255,.35))}
+    .brand-name{display:block;font-size:20px;line-height:1.1;font-weight:760;letter-spacing:.035em}
+    .brand-caption{display:block;margin-top:5px;color:#9eafce;font-size:11px;letter-spacing:.12em}
+    .sidebar-label{color:#7890b4;margin:12px 13px 10px;font-size:11px;font-weight:700;letter-spacing:.16em}
+    .nav-list{display:grid;gap:6px}
+    .nav-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:transparent;color:#b8c5dc;text-align:left;font-weight:600;transition:background .18s,color .18s}
+    .nav-item svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    .nav-item:hover{background:#243653;color:#fff}
+    .nav-item.is-active{background:#315efb;color:#fff;box-shadow:0 9px 22px rgba(23,59,181,.27)}
+    .nav-count{margin-left:auto;color:#c5d2f8;font-size:11px;font-variant-numeric:tabular-nums}
+    .sidebar-footer{margin-top:auto;padding:18px 13px 4px;border-top:1px solid #34435b;color:#a3b1c8;font-size:12px;line-height:1.8}
+    .sidebar-footer strong{display:block;margin-top:4px;color:#fff;font-size:13px;font-weight:650}
+    .main{min-width:0}
+    .content-wrap{max-width:1340px;margin:0 auto;padding:37px 46px 26px}
+    .storage-warning{display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;padding:12px 15px;border:1px solid #f2d7a2;background:#fff9ed;border-radius:12px;color:#855417;font-size:13px}
+    .storage-warning svg{width:18px;height:18px;flex:none;margin-top:1px}
+    .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin-bottom:30px}
+    .eyebrow{display:flex;align-items:center;gap:9px;color:var(--accent);font-size:11px;font-weight:780;letter-spacing:.16em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:17px;height:2px;background:currentColor;border-radius:2px}
+    .page-head h1{margin:9px 0 4px;font-size:clamp(25px,2.25vw,33px);line-height:1.25;letter-spacing:-.035em}
+    .page-subtitle{margin:0;color:var(--muted);font-size:13px}
+    .page-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:7px}
+    .save-indicator{display:flex;align-items:center;gap:7px;margin-right:5px;color:var(--muted);font-size:12px;white-space:nowrap}
+    .save-indicator:before{content:"";width:7px;height:7px;border-radius:50%;background:#36b996;box-shadow:0 0 0 3px rgba(54,185,150,.12)}
+    .save-indicator[data-mode="temporary"]:before{background:#e1a13b;box-shadow:0 0 0 3px rgba(225,161,59,.13)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 15px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:650;white-space:nowrap;transition:background .16s,border-color .16s,transform .16s}
+    .btn:hover:not(:disabled){border-color:#c5d1e9;background:#f7f9ff;transform:translateY(-1px)}
+    .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 7px 16px rgba(49,94,251,.17)}
+    .btn-primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+    .btn-quiet{background:transparent;border-color:transparent;color:var(--muted);box-shadow:none}
+    .btn-quiet:hover:not(:disabled){border-color:var(--line)}
+    .btn-danger{color:var(--danger);border-color:#edcbd0;background:#fff}
+    .btn-danger:hover:not(:disabled){border-color:#d3939c;background:#fff5f5}
+    .hero{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;min-height:157px;margin-bottom:22px;padding:27px 32px;border-radius:20px;background:#1c3155;color:#fff}
+    .hero:before{content:"";position:absolute;width:400px;height:400px;right:-55px;top:-202px;border:1px solid rgba(255,255,255,.11);border-radius:50%;box-shadow:0 0 0 56px rgba(255,255,255,.045),0 0 0 113px rgba(255,255,255,.035)}
+    .hero-copy{position:relative;z-index:1;max-width:660px}
+    .hero-kicker{margin:0 0 8px;color:#a8c4ff;font-size:11px;font-weight:750;letter-spacing:.18em}
+    .hero h2{margin:0 0 8px;font-size:clamp(19px,2vw,25px);line-height:1.35;letter-spacing:-.025em}
+    .hero p:last-child{margin:0;color:#c6d4eb;font-size:13px}
+    .hero-symbol{position:relative;width:116px;height:116px;flex:none;margin-right:24px;border:1px solid rgba(218,229,255,.32);border-radius:50%;display:grid;place-items:center}
+    .hero-symbol:before{content:"";position:absolute;inset:17px;border:1px dashed rgba(218,229,255,.25);border-radius:50%}
+    .hero-symbol svg{position:relative;width:60px;height:60px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.22))}
+    .section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 14px}
+    .section-heading h2{margin:0;font-size:17px;letter-spacing:-.015em;line-height:1.35}
+    .section-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .section-link{padding:4px 0;border:0;background:none;color:var(--accent);font-weight:650;font-size:12px;white-space:nowrap}
+    .section-link:hover{text-decoration:underline}
+    .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:28px}
+    .stat-card{min-height:131px;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 5px 22px rgba(27,48,82,.025)}
+    .stat-card:first-child{border-color:#c7d6ff;background:linear-gradient(145deg,#f2f5ff,#fff 74%)}
+    .stat-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:650}
+    .stat-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#eef3ff;color:var(--accent)}
+    .stat-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .stat-card:nth-child(2) .stat-icon{background:#fff2e5;color:#bb741c}
+    .stat-card:nth-child(3) .stat-icon{background:#e8f7f2;color:#168765}
+    .stat-card:nth-child(4) .stat-icon{background:#f0effe;color:#6758bf}
+    .stat-number{margin:10px 0 0;font-size:31px;line-height:1.15;font-weight:760;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+    .stat-description{margin:3px 0 0;color:var(--faint);font-size:11px}
+    .dashboard-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(275px,1fr);gap:22px;align-items:start;margin-bottom:28px}
+    .panel{min-width:0;padding:21px 22px;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 7px 27px rgba(25,44,78,.025)}
+    .panel .section-heading{margin-bottom:14px}
+    .task-list,.recent-list,.status-breakdown,.schedule-group-list{display:grid;gap:0}
+    .task-row{display:flex;align-items:center;gap:13px;width:100%;min-height:74px;padding:12px 2px;border-bottom:1px solid #edf0f5;background:transparent;text-align:left}
+    .task-row:last-child{border-bottom:0}
+    .task-date-box{width:47px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:10px;background:#eef2ff;color:#3054c8;font-size:17px;font-weight:760;line-height:1.05;font-variant-numeric:tabular-nums}
+    .task-date-box small{margin-bottom:3px;font-size:10px;font-weight:650}
+    .task-date-box.is-overdue{background:#fff2ed;color:#ae5243}
+    .task-info{flex:1;min-width:0}
+    .task-info strong{display:block;overflow-wrap:anywhere;font-size:13px;font-weight:700}
+    .task-info small{display:block;margin-top:4px;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+    .task-right{align-self:center;text-align:right;flex:none;color:var(--muted);font-size:11px}
+    .task-right strong{display:block;color:var(--ink);font-size:12px;font-weight:680}
+    .task-right .is-late{color:var(--danger)}
+    .task-row-button{border:0;cursor:pointer}
+    .task-row-button:hover{background:#f9faff}
+    .task-kind{color:var(--accent);font-weight:700}
+    .breakdown-row{display:grid;grid-template-columns:70px minmax(0,1fr) 22px;align-items:center;gap:9px;margin:12px 0;color:var(--muted);font-size:12px}
+    .breakdown-track{height:6px;overflow:hidden;border-radius:20px;background:#eef1f6}
+    .breakdown-fill{height:100%;min-width:0;border-radius:20px;background:var(--fill,#315efb);transition:width .25s ease}
+    .breakdown-row strong{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+    .recent-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #edf0f5}
+    .recent-row:last-child{border-bottom:0}
+    .recent-initial,.company-initial{width:37px;height:37px;flex:none;display:grid;place-items:center;border-radius:11px;background:#eaf0ff;color:#345ac1;font-size:14px;font-weight:750}
+    .recent-name{min-width:0;flex:1}
+    .recent-name strong{display:block;overflow-wrap:anywhere;font-size:13px}
+    .recent-name small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+    .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;background:#f0f3f7;color:#59677b;font-size:11px;font-weight:690;white-space:nowrap}
+    .badge:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+    .badge[data-status="待投递"]{background:#eef2ff;color:#4f64c9}
+    .badge[data-status="已投递"]{background:#e9f3ff;color:#2470b9}
+    .badge[data-status="笔试"]{background:#fff2e3;color:#b8741e}
+    .badge[data-status="面试"]{background:#f0edff;color:#7355b5}
+    .badge[data-status="已录用"]{background:#e5f6ef;color:#19835e}
+    .badge[data-status="未通过"]{background:#f1f3f6;color:#7b8695}
+    .empty-state{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:205px;padding:24px;text-align:center;border:1px dashed #d4deec;border-radius:14px;background:#fcfdff}
+    .empty-icon{display:grid;place-items:center;width:50px;height:50px;margin-bottom:12px;border-radius:15px;background:#edf2ff;color:var(--accent)}
+    .empty-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .empty-state strong{font-size:13px}
+    .empty-state p{margin:5px 0 14px;color:var(--muted);font-size:12px}
+    .empty-state .btn{min-height:34px;padding:6px 11px;font-size:12px}
+    .filter-panel{padding:17px;margin-bottom:17px;border:1px solid var(--line);border-radius:16px;background:#fff}
+    .filter-bar{display:grid;grid-template-columns:minmax(220px,1fr) 180px 160px;gap:12px;align-items:end}
+    .filter-field{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:650}
+    .filter-field input,.filter-field select{width:100%;height:41px;border:1px solid #dce4ee;border-radius:9px;background:#fff;color:var(--ink);padding:0 12px;outline:0;font-size:13px}
+    .filter-field input:focus,.filter-field select:focus{border-color:#6383ff;box-shadow:0 0 0 3px rgba(49,94,251,.1)}
+    .filter-field input::placeholder{color:#9aa8b8}
+    .filter-result{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;color:var(--muted);font-size:12px}
+    .text-button{padding:2px 0;border:0;background:none;color:var(--accent);font-weight:650}
+    .text-button:hover{text-decoration:underline}
+    .record-head,.record-row{display:grid;grid-template-columns:minmax(170px,1.25fr) minmax(170px,1.2fr) minmax(140px,.85fr) minmax(150px,.88fr) 116px;gap:14px;align-items:center}
+    .record-head{padding:0 17px 9px;color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.025em}
+    .record-list{display:grid;gap:9px}
+    .record-row{min-width:0;padding:15px 17px;border:1px solid var(--line);border-radius:13px;background:var(--surface);transition:border-color .18s,box-shadow .18s}
+    .record-row:hover{border-color:#d0daf0;box-shadow:0 7px 23px rgba(28,50,90,.05)}
+    .record-company{display:flex;align-items:center;gap:10px;min-width:0}
+    .record-company-text,.record-position{min-width:0;overflow-wrap:anywhere}
+    .record-company-text strong,.record-position strong{display:block;font-size:13px;font-weight:720;line-height:1.4}
+    .record-company-text small,.record-position small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+    .record-time{color:#415065;font-size:12px;font-variant-numeric:tabular-nums}
+    .record-time small{display:block;margin-top:3px;color:var(--faint);font-size:11px}
+    .status-select{max-width:145px;width:100%;min-height:34px;padding:5px 9px;border:1px solid #dce4ee;border-radius:8px;background:#fbfcfe;color:var(--ink);font-size:12px;font-weight:650}
+    .row-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
+    .row-actions button{padding:6px 2px;border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:650}
+    .row-actions .delete-link{color:#aa6770}
+    .row-actions button:hover{text-decoration:underline}
+    .schedule-summary{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+    .schedule-chip{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted);font-size:12px}
+    .schedule-chip strong{font-size:18px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+    .schedule-chip.is-overdue strong{color:var(--danger)}
+    .schedule-section{margin:21px 0}
+    .schedule-section h2{display:flex;align-items:center;gap:8px;margin:0 0 11px;font-size:16px}
+    .schedule-section h2 span{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:20px;background:#ecf1ff;color:var(--accent);font-size:11px}
+    .schedule-group-list{padding:3px 18px;border:1px solid var(--line);border-radius:15px;background:#fff}
+    .app-footer{display:flex;justify-content:space-between;gap:12px;margin-top:30px;padding:18px 2px 0;border-top:1px solid var(--line);color:var(--faint);font-size:11px}
+    dialog{color:var(--ink);border:0;padding:0;box-shadow:var(--shadow)}
+    dialog::backdrop{background:rgba(14,26,47,.58);backdrop-filter:blur(3px)}
+    .editor-dialog{width:min(740px,calc(100% - 22px));max-width:none;max-height:min(89dvh,800px);border-radius:20px;overflow:hidden}
+    .editor-dialog form{display:flex;flex-direction:column;max-height:min(89dvh,800px)}
+    .dialog-top{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:21px 25px 18px;border-bottom:1px solid var(--line)}
+    .dialog-top h2{margin:0;font-size:20px;line-height:1.3}
+    .dialog-top p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    .close-button{width:32px;height:32px;flex:none;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--muted);font-size:21px;line-height:1}
+    .dialog-body{padding:21px 25px;overflow-y:auto;overscroll-behavior:contain}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
+    .form-field{min-width:0}
+    .form-field.full{grid-column:1/-1}
+    .form-field label{display:block;margin-bottom:6px;color:#38465a;font-size:12px;font-weight:700}
+    .required{color:var(--danger)}
+    .form-field input,.form-field select,.form-field textarea{width:100%;border:1px solid #dce4ed;border-radius:9px;background:#fff;color:var(--ink);padding:10px 12px;outline:0;font-size:13px;transition:border-color .15s,box-shadow .15s}
+    .form-field input,.form-field select{height:42px}
+    .form-field textarea{min-height:85px;resize:vertical}
+    .form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:#6383ff;box-shadow:0 0 0 3px rgba(49,94,251,.1)}
+    .form-field [aria-invalid="true"]{border-color:var(--danger)}
+    .form-field input::placeholder,.form-field textarea::placeholder{color:#a6b1bf}
+    .field-hint{display:block;margin-top:5px;color:var(--faint);font-size:11px}
+    .field-error{display:block;min-height:0;margin-top:0;color:var(--danger);font-size:11px}
+    .field-error:not(:empty){margin-top:5px}
+    .form-divider{grid-column:1/-1;margin:4px 0 -1px;padding-top:15px;border-top:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:750}
+    .dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 25px;border-top:1px solid var(--line);background:#fff}
+    .dialog-footer small{color:var(--muted);font-size:11px}
+    .dialog-footer-actions{display:flex;gap:9px}
+    .confirm-dialog{width:min(420px,calc(100% - 26px));max-width:none;border-radius:18px;padding:25px}
+    .confirm-dialog h2{margin:0 0 7px;font-size:19px}
+    .confirm-dialog p{color:var(--muted);font-size:13px;line-height:1.65}
+    .confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
+    .toast{position:fixed;z-index:30;right:20px;bottom:19px;max-width:min(380px,calc(100vw - 32px));padding:12px 17px;border-radius:11px;background:#1b2c49;color:#fff;box-shadow:0 15px 42px rgba(10,21,41,.21);font-size:13px}
+    @media(max-width:1120px){.content-wrap{padding:32px 28px 24px}.sidebar{width:210px}.app-shell{grid-template-columns:210px minmax(0,1fr)}.record-head,.record-row{grid-template-columns:minmax(125px,1.2fr) minmax(125px,1.1fr) minmax(120px,.8fr) minmax(115px,.8fr) 90px;gap:10px}.row-actions{gap:6px}}
+    @media(max-width:900px){.app-shell{display:block}.sidebar{position:relative;top:auto;width:auto;height:auto;padding:13px 22px 10px}.brand{padding:0 0 9px}.brand-mark{width:35px;height:35px}.brand-name{font-size:17px}.brand-caption{margin-top:2px;font-size:9px}.sidebar-label,.sidebar-footer{display:none}.nav-list{display:flex;gap:5px}.nav-item{width:auto;flex:1;justify-content:center;padding:9px 8px;font-size:12px}.nav-item svg{width:15px;height:15px}.nav-count{display:none}.content-wrap{padding:25px 24px 20px}}
+    @media(max-width:700px){.page-head{flex-direction:column;gap:14px;margin-bottom:22px}.page-actions{justify-content:flex-start;padding-top:0;width:100%}.save-indicator{margin-right:auto}.hero{min-height:132px;padding:23px}.hero-symbol{width:75px;height:75px;margin-right:2px}.hero-symbol svg{width:43px;height:43px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat-card{min-height:110px;padding:14px}.stat-number{font-size:27px}.dashboard-grid{grid-template-columns:1fr;gap:15px}.filter-bar{grid-template-columns:1fr 1fr}.filter-bar .filter-field:first-child{grid-column:1/-1}.record-head{display:none}.record-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:16px}.record-company,.record-position{grid-column:1/-1}.record-position{padding-left:47px}.record-time:before,.record-state:before{content:attr(data-label);display:block;margin-bottom:4px;color:var(--faint);font-size:10px}.row-actions{grid-column:1/-1;justify-content:flex-start;padding-left:47px}.status-select{max-width:none}.panel{padding:18px}.form-grid{gap:13px}.app-footer{flex-direction:column;gap:3px}}
+    @media(max-width:440px){.content-wrap{padding:22px 16px 18px}.sidebar{padding:12px 14px 9px}.nav-item{gap:6px;padding:9px 3px;font-size:11px}.page-actions{gap:7px}.page-actions .btn{padding:8px 10px;min-height:38px;font-size:12px}.save-indicator{flex-basis:100%;margin-bottom:1px}.hero-symbol{display:none}.hero{padding:20px;min-height:120px}.stats-grid{gap:8px}.stat-card{padding:12px}.stat-top{font-size:11px}.stat-icon{width:27px;height:27px}.stat-description{font-size:10px}.filter-bar{grid-template-columns:1fr}.filter-bar .filter-field:first-child{grid-column:auto}.dialog-top,.dialog-body,.dialog-footer{padding-left:17px;padding-right:17px}.form-grid{grid-template-columns:1fr}.form-field.full,.form-divider{grid-column:auto}.dialog-footer small{max-width:120px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand" aria-label="职途罗盘">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#4d72ff"/><circle cx="24" cy="24" r="14" fill="none" stroke="#b9ccff" stroke-width="1.5"/><path d="m31 17-4.1 10-9.9 4 4-9.9L31 17Z" fill="#fff"/><circle cx="24" cy="24" r="2.2" fill="#4d72ff"/></svg>
+        <div><span class="brand-name">职途罗盘</span><span class="brand-caption">YOUR CAREER COMPASS</span></div>
+      </div>
+      <p class="sidebar-label">WORKSPACE / 工作空间</p>
+      <nav class="nav-list" aria-label="主导航">
+        <button type="button" class="nav-item is-active" data-view="dashboard" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>工作台</button>
+        <button type="button" class="nav-item" data-view="records"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>投递记录<span id="navRecordCount" class="nav-count">0</span></button>
+        <button type="button" class="nav-item" data-view="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3m4 0h1"/></svg>日程提醒<span id="navTaskCount" class="nav-count">0</span></button>
+      </nav>
+      <div class="sidebar-footer">本地优先 · 无需账号或网络<strong>作者 / 陆炜亮</strong>Datawhale AI 冬令营 · OPC 技能挑战赛初版</div>
+    </aside>
+    <main class="main">
+      <div class="content-wrap">
+        <div id="storageWarning" class="storage-warning" role="alert" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span id="storageWarningText"></span></div>
+        <header class="page-head">
+          <div><div class="eyebrow" id="pageEyebrow">OVERVIEW / 概览</div><h1 id="pageTitle">让每一次投递都有方向</h1><p id="pageSubtitle" class="page-subtitle">把实习与校招机会整理成清晰可执行的下一步。</p></div>
+          <div class="page-actions"><span id="saveIndicator" class="save-indicator" aria-live="polite">已保存在此浏览器</span><button type="button" id="exportButton" class="btn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>导出 CSV</button><button type="button" class="btn btn-primary" data-action="add">＋ 新增投递</button></div>
+        </header>
+        <section id="dashboardView" class="view" aria-label="工作台">
+          <div class="hero"><div class="hero-copy"><p class="hero-kicker">YOUR NEXT MOVE · 求职进行时</p><h2 id="heroTitle">从第一份投递，开始你的职途。</h2><p id="heroDescription">用一张清晰的行动清单，接住每一个值得争取的机会。</p></div><div class="hero-symbol" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="23" fill="none" stroke="#9db9ff" stroke-width="1"/><path d="m42 18-7.5 16.5L18 42l7.5-16.5L42 18Z" fill="#dce8ff"/><circle cx="30" cy="30" r="3" fill="#315efb"/></svg></div></div>
+          <div class="section-heading"><div><h2>求职进度</h2><p>全部记录的实时统计，待投递不计入投递总数。</p></div></div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>投递总数</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2.5-7.5L3 11Zm7.5 2.5L21 3"/></svg></span></div><p id="statApplied" class="stat-number">0</p><p class="stat-description">不含待投递</p></article>
+            <article class="stat-card"><div class="stat-top"><span>面试中</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 5V3m8 2V3M3 10h18m-12 5h6"/></svg></span></div><p id="statInterview" class="stat-number">0</p><p class="stat-description">状态为面试</p></article>
+            <article class="stat-card"><div class="stat-top"><span>已录用</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/><circle cx="12" cy="12" r="9"/></svg></span></div><p id="statOffer" class="stat-number">0</p><p class="stat-description">收获的录用机会</p></article>
+            <article class="stat-card"><div class="stat-top"><span>待投递</span><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><p id="statPending" class="stat-number">0</p><p class="stat-description">下一步可行动</p></article>
+          </div>
+          <div class="dashboard-grid"><section class="panel"><div class="section-heading"><div><h2>临近的关键节点</h2><p>显示逾期及未来 7 天内未结束的投递、笔试、面试任务。</p></div><button type="button" class="section-link" data-view="schedule">查看日程 →</button></div><div id="dashboardTasks" class="task-list"></div></section><section class="panel"><div class="section-heading"><div><h2>状态概览</h2><p>按全部记录统计 · 共 <span id="overviewTotal">0</span> 条</p></div></div><div id="statusBreakdown" class="status-breakdown"></div></section></div>
+          <section class="panel"><div class="section-heading"><div><h2>最近更新</h2><p>快速回顾你的最新进展。</p></div><button type="button" class="section-link" data-view="records">查看记录 →</button></div><div id="recentRecords" class="recent-list"></div></section>
+        </section>
+        <section id="recordsView" class="view" aria-label="投递记录" hidden>
+          <div class="section-heading"><div><h2>机会档案</h2><p>按企业、岗位和状态找到记录，或直接更新投递进度。</p></div></div>
+          <div class="filter-panel"><div class="filter-bar"><label class="filter-field" for="searchInput">企业 / 岗位关键词<input id="searchInput" type="search" placeholder="搜索企业名称或岗位名称" autocomplete="off"></label><label class="filter-field" for="statusFilter">投递状态<select id="statusFilter"><option value="all">全部状态</option><option value="待投递">待投递</option><option value="已投递">已投递</option><option value="笔试">笔试</option><option value="面试">面试</option><option value="已录用">已录用</option><option value="未通过">未通过</option></select></label><label class="filter-field" for="sortSelect">排序方式<select id="sortSelect"><option value="updated">最近更新</option><option value="applied">投递时间（近到远）</option><option value="company">企业名称</option></select></label></div><div class="filter-result"><span id="filterSummary">共 0 条记录</span><button type="button" class="text-button" id="clearFilters" hidden>清除筛选</button></div></div>
+          <div class="record-head" aria-hidden="true"><span>企业</span><span>岗位 / 地点</span><span>投递时间</span><span>当前状态</span><span style="text-align:right">操作</span></div><div id="recordList" class="record-list" aria-live="polite"></div>
+        </section>
+        <section id="scheduleView" class="view" aria-label="日程提醒" hidden>
+          <div class="section-heading"><div><h2>关键时间线</h2><p>基于你设置的投递截止、笔试和面试时间，按本机时间展示。</p></div></div>
+          <div class="schedule-summary"><div class="schedule-chip"><strong id="soonCount">0</strong>未来 7 天</div><div class="schedule-chip is-overdue"><strong id="overdueCount">0</strong>逾期未处理</div><div class="schedule-chip"><strong id="laterCount">0</strong>更晚的日程</div></div>
+          <div id="scheduleContent"></div>
+        </section>
+        <footer class="app-footer"><span>本地存储 · 不联网 · 建议定期导出 CSV 备份</span><span>© <span id="copyrightYear"></span> 职途罗盘 · 陆炜亮</span></footer>
+      </div>
+    </main>
+  </div>
+  <dialog id="recordDialog" class="editor-dialog" aria-labelledby="editorTitle">
+    <form id="recordForm" novalidate>
+      <div class="dialog-top"><div><h2 id="editorTitle">新增投递</h2><p>记录机会、进度和关键时间，不错过下一步。</p></div><button type="button" class="close-button" id="closeEditor" aria-label="关闭编辑窗口">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field"><label for="fieldCompany">企业名称 <span class="required">*</span></label><input id="fieldCompany" name="company" maxlength="80" required placeholder="例如：心仪企业" aria-describedby="errorCompany"><small id="errorCompany" class="field-error" aria-live="polite"></small></div>
+        <div class="form-field"><label for="fieldPosition">岗位名称 <span class="required">*</span></label><input id="fieldPosition" name="position" maxlength="100" required placeholder="例如：产品实习生" aria-describedby="errorPosition"><small id="errorPosition" class="field-error" aria-live="polite"></small></div>
+        <div class="form-field"><label for="fieldLocation">工作地点</label><input id="fieldLocation" name="location" maxlength="100" placeholder="例如：上海 / 远程"></div>
+        <div class="form-field"><label for="fieldStatus">当前状态</label><select id="fieldStatus" name="status"><option>待投递</option><option>已投递</option><option>笔试</option><option>面试</option><option>已录用</option><option>未通过</option></select></div>
+        <div class="form-field full"><label for="fieldLink">招聘链接</label><input id="fieldLink" name="link" type="url" maxlength="1000" inputmode="url" placeholder="https://example.com/jobs/..." aria-describedby="errorLink"><small id="errorLink" class="field-error" aria-live="polite"></small></div>
+        <div class="form-field"><label for="fieldApplyAt">投递时间 <span class="required">*</span></label><input id="fieldApplyAt" name="applyAt" type="datetime-local" required aria-describedby="hintApplyAt errorApplyAt"><small id="hintApplyAt" class="field-hint">待投递时表示计划投递时间。</small><small id="errorApplyAt" class="field-error" aria-live="polite"></small></div>
+        <div class="form-field"><label for="fieldDeadline">投递截止时间</label><input id="fieldDeadline" name="deadline" type="datetime-local" aria-describedby="errorDeadline"><small id="errorDeadline" class="field-error" aria-live="polite"></small></div>
+        <div class="form-divider">后续安排 <span style="font-weight:400;color:#8793a5;font-size:11px">可选填</span></div>
+        <div class="form-field"><label for="fieldExamAt">笔试时间</label><input id="fieldExamAt" name="examAt" type="datetime-local" aria-describedby="errorExamAt"><small id="errorExamAt" class="field-error" aria-live="polite"></small></div>
+        <div class="form-field"><label for="fieldInterviewAt">面试时间</label><input id="fieldInterviewAt" name="interviewAt" type="datetime-local" aria-describedby="errorInterviewAt"><small id="errorInterviewAt" class="field-error" aria-live="polite"></small></div>
+        <div class="form-field full"><label for="fieldNotes">面试备注</label><textarea id="fieldNotes" name="notes" maxlength="1000" placeholder="记录面试形式、准备要点、联系人等（仅保存在本机）"></textarea></div>
+      </div></div>
+      <div class="dialog-footer"><small>带 * 为必填项 · 仅本地保存</small><div class="dialog-footer-actions"><button type="button" class="btn" id="cancelEditor">取消</button><button type="submit" class="btn btn-primary" id="saveRecord">保存记录</button></div></div>
+    </form>
+  </dialog>
+  <dialog id="deleteDialog" class="confirm-dialog" aria-labelledby="deleteTitle"><h2 id="deleteTitle">删除这条记录？</h2><p id="deleteDescription"></p><p>删除后无法撤销，建议先导出 CSV 留存备份。</p><div class="confirm-actions"><button type="button" class="btn" id="cancelDelete">取消</button><button type="button" class="btn btn-danger" id="confirmDelete">确认删除</button></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script>
+  (() => {
+    'use strict';
+    const STORAGE_KEY = 'zhitu-luopan.records.v1';
+    const STATUSES = ['待投递', '已投递', '笔试', '面试', '已录用', '未通过'];
+    const STATUS_COLORS = ['#7482ed', '#4b95da', '#dda051', '#9273d6', '#4caf8e', '#a4adba'];
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const state = { records: [], view: 'dashboard', editingId: null, deletingId: null,
+      storageAvailable: true, storageError: '', toastTimer: null, previousFocus: null };
+    const $ = (id) => document.getElementById(id);
+    const node = (tag, className = '', text = '') => {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      el.textContent = text;
+      return el;
+    };
+    const nonempty = (value) => typeof value === 'string' && value.trim().length > 0;
+    const isDateInput = (value) => {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return false;
+      const stamp = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')].join('-') + 'T' +
+        [String(date.getHours()).padStart(2, '0'), String(date.getMinutes()).padStart(2, '0')].join(':');
+      return stamp === value;
+    };
+    const urlIsSafe = (value) => {
+      if (!value) return true;
+      try {
+        const url = new URL(value);
+        return (url.protocol === 'https:' || url.protocol === 'http:') && !!url.hostname && !url.username && !url.password;
+      } catch (_) { return false; }
+    };
+    const validStoredRecord = (r) => r && typeof r === 'object' && typeof r.id === 'string' &&
+      nonempty(r.id) && typeof r.company === 'string' && nonempty(r.company) &&
+      typeof r.position === 'string' && nonempty(r.position) &&
+      typeof r.location === 'string' && typeof r.link === 'string' && urlIsSafe(r.link) &&
+      STATUSES.includes(r.status) && isDateInput(r.applyAt) &&
+      ['deadline', 'examAt', 'interviewAt'].every((key) => typeof r[key] === 'string' && (!r[key] || isDateInput(r[key]))) &&
+      typeof r.notes === 'string' && typeof r.createdAt === 'string' && typeof r.updatedAt === 'string' &&
+      Number.isFinite(Date.parse(r.createdAt)) && Number.isFinite(Date.parse(r.updatedAt));
+    const localInputNow = () => {
+      const d = new Date();
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') +
+        'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    };
+    const formatDate = (value) => value ? value.replace('T', ' ') : '未设置';
+    const escapeId = () => (globalThis.crypto && typeof crypto.randomUUID === 'function')
+      ? crypto.randomUUID() : `zt-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+
+    function setStorageWarning(reason) {
+      state.storageAvailable = false;
+      state.storageError = reason;
+      $('storageWarning').hidden = false;
+      $('storageWarningText').textContent = reason;
+      $('saveIndicator').textContent = '仅本次会话有效';
+      $('saveIndicator').dataset.mode = 'temporary';
+    }
+    function loadRecords() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (!stored) return;
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed) || !parsed.every(validStoredRecord) ||
+            new Set(parsed.map((r) => r.id)).size !== parsed.length) {
+          setStorageWarning('现有本地数据格式异常，已停止写入以防覆盖。当前只可临时编辑与导出，请先备份或检查浏览器存储。');
+          return;
+        }
+        state.records = parsed;
+      } catch (error) {
+        setStorageWarning(error instanceof SyntaxError
+          ? '现有本地数据无法解析，已停止写入以防覆盖。当前只可临时编辑与导出。'
+          : '浏览器当前无法使用本地存储，修改仅在本次打开期间有效。请导出 CSV 备份。');
+      }
+    }
+    function persist(nextRecords) {
+      if (!state.storageAvailable) return;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRecords)); }
+      catch (_) { setStorageWarning('保存到浏览器本地存储失败，当前修改仅在本次打开期间有效。请立即导出 CSV 备份。'); }
+    }
+    function commit(nextRecords, message) {
+      persist(nextRecords);
+      state.records = nextRecords;
+      renderAll();
+      toast(state.storageAvailable ? message : `${message}（尚未持久保存，请导出 CSV 备份）`);
+    }
+    function toast(message) {
+      const el = $('toast');
+      el.textContent = message;
+      el.hidden = false;
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => { el.hidden = true; }, 3800);
+    }
+    const stats = () => ({
+      applied: state.records.filter((r) => r.status !== '待投递').length,
+      interview: state.records.filter((r) => r.status === '面试').length,
+      offer: state.records.filter((r) => r.status === '已录用').length,
+      pending: state.records.filter((r) => r.status === '待投递').length
+    });
+    function allTasks() {
+      const tasks = [];
+      for (const r of state.records) {
+        const add = (kind, date) => { if (date) tasks.push({ recordId: r.id, company: r.company,
+          position: r.position, kind, date, when: new Date(date).getTime() }); };
+        if (r.status === '待投递') add(r.deadline ? '投递截止' : '计划投递', r.deadline || r.applyAt);
+        if (r.status === '已投递' || r.status === '笔试') add('笔试', r.examAt);
+        if (r.status === '已投递' || r.status === '笔试' || r.status === '面试') add('面试', r.interviewAt);
+      }
+      return tasks.sort((a, b) => a.when - b.when || a.company.localeCompare(b.company, 'zh-CN'));
+    }
+    function classifyTasks(tasks, now = Date.now()) {
+      return { overdue: tasks.filter((t) => t.when < now),
+        soon: tasks.filter((t) => t.when >= now && t.when <= now + 7 * DAY_MS),
+        later: tasks.filter((t) => t.when > now + 7 * DAY_MS) };
+    }
+    function noData(title, description, actionLabel = '', action = '') {
+      const wrapper = node('div', 'empty-state');
+      const icon = node('div', 'empty-icon');
+      icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+      wrapper.append(icon, node('strong', '', title), node('p', '', description));
+      if (actionLabel) {
+        const button = node('button', 'btn', actionLabel);
+        button.type = 'button';
+        button.dataset.action = action;
+        wrapper.append(button);
+      }
+      return wrapper;
+    }
+    function badge(status) {
+      const el = node('span', 'badge', status);
+      el.dataset.status = status;
+      return el;
+    }
+    function initial(company) { return Array.from(company.trim())[0] || '企'; }
+    function taskNode(task, now = Date.now()) {
+      const button = node('button', 'task-row task-row-button');
+      button.type = 'button';
+      button.dataset.edit = task.recordId;
+      button.setAttribute('aria-label', `编辑 ${task.company} ${task.position}，${task.kind} ${formatDate(task.date)}`);
+      const date = new Date(task.when);
+      const dateBox = node('span', 'task-date-box' + (task.when < now ? ' is-overdue' : ''));
+      dateBox.append(node('small', '', `${date.getMonth() + 1}月`), document.createTextNode(String(date.getDate()).padStart(2, '0')));
+      const info = node('span', 'task-info');
+      info.append(node('strong', '', `${task.company} · ${task.position}`), node('small', '', task.kind));
+      const right = node('span', 'task-right');
+      right.append(node('strong', task.when < now ? 'is-late' : '', task.when < now ? '已逾期' : '即将到来'),
+        node('span', '', formatDate(task.date)));
+      button.append(dateBox, info, right);
+      return button;
+    }
+    function renderDashboard(tasks, now) {
+      const numbers = stats();
+      $('statApplied').textContent = numbers.applied;
+      $('statInterview').textContent = numbers.interview;
+      $('statOffer').textContent = numbers.offer;
+      $('statPending').textContent = numbers.pending;
+      $('overviewTotal').textContent = state.records.length;
+      $('navRecordCount').textContent = state.records.length;
+      $('navTaskCount').textContent = tasks.filter((t) => t.when < now + 7 * DAY_MS).length;
+      $('exportButton').disabled = state.records.length === 0;
+      $('heroTitle').textContent = state.records.length ? '每一步都算数，下一站继续向前。' : '从第一份投递，开始你的职途。';
+      $('heroDescription').textContent = state.records.length
+        ? `已整理 ${state.records.length} 条机会，记得把下一次关键节点放进日程。`
+        : '用一张清晰的行动清单，接住每一个值得争取的机会。';
+      const grouped = classifyTasks(tasks, now);
+      const dashboardTasks = $('dashboardTasks');
+      dashboardTasks.replaceChildren();
+      const urgent = [...grouped.overdue, ...grouped.soon];
+      if (urgent.length) dashboardTasks.append(...urgent.map((t) => taskNode(t, now)));
+      else dashboardTasks.append(noData('当前没有临近任务', state.records.length
+        ? '为待投递机会设置截止时间，或记录笔试、面试时间。' : '添加第一条机会，开始规划你的求职节奏。',
+      state.records.length ? '' : '新增投递', 'add'));
+      const breakdown = $('statusBreakdown');
+      breakdown.replaceChildren();
+      STATUSES.forEach((status, index) => {
+        const count = state.records.filter((r) => r.status === status).length;
+        const row = node('div', 'breakdown-row');
+        const track = node('div', 'breakdown-track');
+        const fill = node('div', 'breakdown-fill');
+        fill.style.width = `${state.records.length ? count / state.records.length * 100 : 0}%`;
+        fill.style.setProperty('--fill', STATUS_COLORS[index]);
+        track.append(fill);
+        row.append(node('span', '', status), track, node('strong', '', String(count)));
+        breakdown.append(row);
+      });
+      const recent = $('recentRecords');
+      recent.replaceChildren();
+      const recentData = [...state.records].sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt) || b.applyAt.localeCompare(a.applyAt)).slice(0, 4);
+      if (!recentData.length) recent.append(noData('还没有投递记录', '先记录一个感兴趣的岗位，这里会显示最新进展。', '新增投递', 'add'));
+      for (const r of recentData) {
+        const row = node('div', 'recent-row');
+        const names = node('div', 'recent-name');
+        names.append(node('strong', '', r.company), node('small', '', `${r.position} · ${r.location || '地点未填写'}`));
+        row.append(node('div', 'recent-initial', initial(r.company)), names, badge(r.status));
+        recent.append(row);
+      }
+    }
+    function matchesFilters(record) {
+      const keyword = $('searchInput').value.trim().toLocaleLowerCase('zh-CN');
+      const status = $('statusFilter').value;
+      return (!keyword || `${record.company} ${record.position}`.toLocaleLowerCase('zh-CN').includes(keyword)) &&
+        (status === 'all' || record.status === status);
+    }
+    function filteredRecords() {
+      const records = state.records.filter(matchesFilters);
+      const sort = $('sortSelect').value;
+      if (sort === 'applied') records.sort((a, b) => b.applyAt.localeCompare(a.applyAt) || b.updatedAt.localeCompare(a.updatedAt));
+      else if (sort === 'company') records.sort((a, b) => a.company.localeCompare(b.company, 'zh-CN') || b.updatedAt.localeCompare(a.updatedAt));
+      else records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.applyAt.localeCompare(a.applyAt));
+      return records;
+    }
+    function recordNode(r) {
+      const row = node('article', 'record-row');
+      row.dataset.recordId = r.id;
+      const company = node('div', 'record-company');
+      const companyText = node('div', 'record-company-text');
+      companyText.append(node('strong', '', r.company));
+      const small = node('small');
+      if (r.link) {
+        const link = node('a', '', '查看招聘链接 ↗');
+        link.href = r.link; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', `${r.company} 招聘链接（新窗口）`);
+        small.append(link);
+      } else small.textContent = '未填写招聘链接';
+      companyText.append(small);
+      company.append(node('div', 'company-initial', initial(r.company)), companyText);
+      const position = node('div', 'record-position');
+      position.append(node('strong', '', r.position), node('small', '', r.location || '地点未填写'));
+      const when = node('div', 'record-time'); when.dataset.label = r.status === '待投递' ? '计划投递' : '投递时间';
+      when.append(document.createTextNode(formatDate(r.applyAt)), node('small', '', r.status === '待投递' ? '计划投递' : '投递时间'));
+      const stateCell = node('div', 'record-state'); stateCell.dataset.label = '当前状态';
+      const select = node('select', 'status-select');
+      select.dataset.statusId = r.id;
+      select.setAttribute('aria-label', `${r.company} ${r.position} 的投递状态`);
+      for (const status of STATUSES) {
+        const option = node('option', '', status);
+        option.value = status;
+        option.selected = status === r.status;
+        select.append(option);
+      }
+      stateCell.append(select);
+      const actions = node('div', 'row-actions');
+      const edit = node('button', '', '编辑'); edit.type = 'button'; edit.dataset.edit = r.id;
+      edit.setAttribute('aria-label', `编辑 ${r.company} ${r.position}`);
+      const del = node('button', 'delete-link', '删除'); del.type = 'button'; del.dataset.delete = r.id;
+      del.setAttribute('aria-label', `删除 ${r.company} ${r.position}`);
+      actions.append(edit, del);
+      row.append(company, position, when, stateCell, actions);
+      return row;
+    }
+    function renderRecords() {
+      const rows = filteredRecords();
+      const filtered = $('searchInput').value.trim() || $('statusFilter').value !== 'all';
+      $('filterSummary').textContent = filtered
+        ? `符合条件 ${rows.length} 条 · 全部 ${state.records.length} 条`
+        : `共 ${state.records.length} 条记录`;
+      $('clearFilters').hidden = !filtered;
+      const target = $('recordList');
+      target.replaceChildren();
+      if (!state.records.length) target.append(noData('还没有投递记录', '记录你的第一份实习或校招机会，开始建立个人求职档案。', '新增投递', 'add'));
+      else if (!rows.length) target.append(noData('没有匹配的记录', '换个关键词或状态试试，也可以清除筛选。', '清除筛选', 'clear'));
+      else target.append(...rows.map(recordNode));
+    }
+    function renderSchedule(tasks, now) {
+      const grouped = classifyTasks(tasks, now);
+      $('soonCount').textContent = grouped.soon.length;
+      $('overdueCount').textContent = grouped.overdue.length;
+      $('laterCount').textContent = grouped.later.length;
+      const target = $('scheduleContent');
+      target.replaceChildren();
+      if (!tasks.length) {
+        target.append(noData('还没有安排的任务', state.records.length
+          ? '待投递的计划时间或截止时间，以及未完成的笔试、面试，会显示在这里。'
+          : '新增一条投递记录后，可以在此查看即将到来的关键节点。',
+        state.records.length ? '' : '新增投递', 'add'));
+        return;
+      }
+      const groups = [
+        ['逾期未处理', grouped.overdue],
+        ['未来 7 天', grouped.soon],
+        ['更晚的日程', grouped.later]
+      ];
+      groups.forEach(([title, items]) => {
+        if (!items.length) return;
+        const section = node('section', 'schedule-section');
+        const heading = node('h2', '', title);
+        heading.append(node('span', '', String(items.length)));
+        const list = node('div', 'schedule-group-list');
+        list.append(...items.map((t) => taskNode(t, now)));
+        section.append(heading, list);
+        target.append(section);
+      });
+    }
+    function renderAll() {
+      const now = Date.now();
+      const tasks = allTasks();
+      renderDashboard(tasks, now);
+      renderRecords();
+      renderSchedule(tasks, now);
+    }
+    const pageCopy = {
+      dashboard: ['OVERVIEW / 概览', '让每一次投递都有方向', '把实习与校招机会整理成清晰可执行的下一步。'],
+      records: ['APPLICATIONS / 投递管理', '所有机会，尽在掌握', '有条理地记录每一份申请，把进展变成看得见的路径。'],
+      schedule: ['TIMELINE / 时间线', '重要节点，不再错过', '看清临近截止和笔面试安排，提前准备你的下一步。']
+    };
+    function setView(view) {
+      if (!pageCopy[view]) return;
+      state.view = view;
+      document.querySelectorAll('.view').forEach((section) => { section.hidden = section.id !== `${view}View`; });
+      document.querySelectorAll('.nav-item').forEach((item) => {
+        const active = item.dataset.view === view;
+        item.classList.toggle('is-active', active);
+        if (active) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+      const [eyebrow, title, subtitle] = pageCopy[view];
+      $('pageEyebrow').textContent = eyebrow;
+      $('pageTitle').textContent = title;
+      $('pageSubtitle').textContent = subtitle;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    const FORM_FIELDS = ['company', 'position', 'location', 'link', 'applyAt', 'deadline', 'examAt', 'interviewAt', 'notes', 'status'];
+    const fieldEl = (key) => $('field' + key[0].toUpperCase() + key.slice(1));
+    function clearErrors() {
+      ['Company', 'Position', 'Link', 'ApplyAt', 'Deadline', 'ExamAt', 'InterviewAt'].forEach((name) => {
+        $('error' + name).textContent = '';
+        $('field' + name).removeAttribute('aria-invalid');
+      });
+    }
+    function setError(key, message) {
+      const title = key[0].toUpperCase() + key.slice(1);
+      $('error' + title).textContent = message;
+      fieldEl(key).setAttribute('aria-invalid', 'true');
+    }
+    function readForm() {
+      const data = {};
+      FORM_FIELDS.forEach((key) => { data[key] = fieldEl(key).value.trim(); });
+      return data;
+    }
+    function validateForm(data) {
+      const errors = {};
+      if (!data.company) errors.company = '请填写企业名称。';
+      if (!data.position) errors.position = '请填写岗位名称。';
+      if (!data.applyAt) errors.applyAt = '请选择投递或计划投递时间。';
+      else if (!isDateInput(data.applyAt)) errors.applyAt = '请输入有效的本地日期与时间。';
+      if (data.link && !urlIsSafe(data.link)) errors.link = '请填写有效的 http:// 或 https:// 招聘链接（不可含账号密码）。';
+      for (const key of ['deadline', 'examAt', 'interviewAt']) {
+        if (data[key] && !isDateInput(data[key])) errors[key] = '请输入有效的本地日期与时间。';
+      }
+      if (data.deadline && data.applyAt && isDateInput(data.deadline) && isDateInput(data.applyAt) &&
+          new Date(data.deadline).getTime() < new Date(data.applyAt).getTime()) {
+        errors.deadline = '截止时间不能早于投递或计划投递时间。';
+      }
+      return errors;
+    }
+    function openEditor(id = null) {
+      state.previousFocus = document.activeElement;
+      state.editingId = id;
+      const original = id ? state.records.find((r) => r.id === id) : null;
+      if (id && !original) { toast('未找到这条记录，请刷新页面后重试。'); return; }
+      $('recordForm').reset();
+      clearErrors();
+      $('editorTitle').textContent = original ? '编辑投递' : '新增投递';
+      if (original) FORM_FIELDS.forEach((key) => { fieldEl(key).value = original[key]; });
+      else fieldEl('applyAt').value = localInputNow();
+      $('recordDialog').showModal();
+      fieldEl('company').focus();
+    }
+    function closeEditor() {
+      if ($('recordDialog').open) $('recordDialog').close();
+      state.editingId = null;
+      clearErrors();
+      if (state.previousFocus && state.previousFocus.isConnected && typeof state.previousFocus.focus === 'function')
+        state.previousFocus.focus();
+    }
+    function submitRecord(event) {
+      event.preventDefault();
+      clearErrors();
+      const data = readForm();
+      const errors = validateForm(data);
+      if (Object.keys(errors).length) {
+        for (const [field, error] of Object.entries(errors)) setError(field, error);
+        fieldEl(Object.keys(errors)[0]).focus();
+        return;
+      }
+      const previous = state.editingId ? state.records.find((r) => r.id === state.editingId) : null;
+      if (state.editingId && !previous) { toast('原记录不存在，未保存修改。'); return; }
+      const currentTime = new Date().toISOString();
+      const record = { id: previous ? previous.id : escapeId(), ...data,
+        createdAt: previous ? previous.createdAt : currentTime, updatedAt: currentTime };
+      const nextRecords = previous
+        ? state.records.map((r) => r.id === previous.id ? record : r)
+        : [...state.records, record];
+      closeEditor();
+      if (!previous && state.view === 'records' && !matchesFilters(record)) {
+        $('searchInput').value = '';
+        $('statusFilter').value = 'all';
+      }
+      commit(nextRecords, previous ? '记录已更新。' : '新投递已记录。');
+    }
+    function changeStatus(select) {
+      const id = select.dataset.statusId;
+      const record = state.records.find((r) => r.id === id);
+      if (!record || !STATUSES.includes(select.value)) { renderRecords(); return; }
+      if (record.status === select.value) return;
+      const changed = { ...record, status: select.value, updatedAt: new Date().toISOString() };
+      // The selected row may leave a filtered list. Move focus to the filter if it disappears.
+      const remainsVisible = matchesFilters(changed);
+      if (!remainsVisible) $('statusFilter').focus();
+      commit(state.records.map((r) => r.id === id ? changed : r), `状态已更新为“${changed.status}”。`);
+      if (remainsVisible) {
+        const nextSelect = [...$('recordList').querySelectorAll('[data-status-id]')]
+          .find((item) => item.dataset.statusId === id);
+        if (nextSelect) nextSelect.focus();
+      }
+    }
+    function openDelete(id) {
+      const r = state.records.find((entry) => entry.id === id);
+      if (!r) return;
+      state.previousFocus = document.activeElement;
+      state.deletingId = id;
+      $('deleteDescription').textContent = `即将删除“${r.company} · ${r.position}”。`;
+      $('deleteDialog').showModal();
+      $('cancelDelete').focus();
+    }
+    function closeDelete() {
+      if ($('deleteDialog').open) $('deleteDialog').close();
+      state.deletingId = null;
+      if (state.previousFocus && state.previousFocus.isConnected && typeof state.previousFocus.focus === 'function')
+        state.previousFocus.focus();
+    }
+    function deleteRecord() {
+      const id = state.deletingId;
+      if (!id) return;
+      const next = state.records.filter((r) => r.id !== id);
+      closeDelete();
+      if (next.length === state.records.length) return;
+      commit(next, '记录已删除。');
+      const target = $('searchInput');
+      if (state.view === 'records') target.focus();
+    }
+    const CSV_COLUMNS = [
+      ['企业名称', 'company'], ['岗位名称', 'position'], ['工作地点', 'location'],
+      ['招聘链接', 'link'], ['投递时间', 'applyAt'], ['投递截止时间', 'deadline'],
+      ['状态', 'status'], ['笔试时间', 'examAt'], ['面试时间', 'interviewAt'],
+      ['面试备注', 'notes'], ['创建时间', 'createdAt'], ['更新时间', 'updatedAt']
+    ];
+    function csvCell(value) {
+      // Quote all cells, and prefix formula-like content before a spreadsheet can evaluate it.
+      const raw = String(value ?? '');
+      const safe = /^[\s\u0000-\u001f]*[=+@-]/u.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+    function exportCsv() {
+      if (!state.records.length) return;
+      const rows = [CSV_COLUMNS.map(([heading]) => csvCell(heading)).join(','),
+        ...state.records.map((r) => CSV_COLUMNS.map(([, key]) => csvCell(r[key])).join(','))];
+      const blob = new Blob(['\ufeff', rows.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+      const href = URL.createObjectURL(blob);
+      const anchor = node('a');
+      anchor.href = href;
+      anchor.download = `职途罗盘-投递记录-${localInputNow().slice(0, 10)}.csv`;
+      anchor.style.display = 'none';
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 60000);
+      toast(`已导出 ${state.records.length} 条投递记录。`);
+    }
+    function clearFilters() {
+      $('searchInput').value = '';
+      $('statusFilter').value = 'all';
+      renderRecords();
+      $('searchInput').focus();
+    }
+    function init() {
+      $('copyrightYear').textContent = new Date().getFullYear();
+      loadRecords();
+      document.addEventListener('click', (event) => {
+        const nav = event.target.closest('[data-view]');
+        if (nav) { setView(nav.dataset.view); return; }
+        const add = event.target.closest('[data-action="add"]');
+        if (add) { openEditor(); return; }
+        if (event.target.closest('[data-action="clear"]')) { clearFilters(); return; }
+        const edit = event.target.closest('[data-edit]');
+        if (edit) { openEditor(edit.dataset.edit); return; }
+        const del = event.target.closest('[data-delete]');
+        if (del) openDelete(del.dataset.delete);
+      });
+      $('recordForm').addEventListener('submit', submitRecord);
+      $('closeEditor').addEventListener('click', closeEditor);
+      $('cancelEditor').addEventListener('click', closeEditor);
+      $('recordDialog').addEventListener('close', () => { state.editingId = null; clearErrors(); });
+      $('cancelDelete').addEventListener('click', closeDelete);
+      $('confirmDelete').addEventListener('click', deleteRecord);
+      $('deleteDialog').addEventListener('close', () => { state.deletingId = null; });
+      $('recordList').addEventListener('change', (event) => {
+        if (event.target.matches('[data-status-id]')) changeStatus(event.target);
+      });
+      $('searchInput').addEventListener('input', renderRecords);
+      $('statusFilter').addEventListener('change', renderRecords);
+      $('sortSelect').addEventListener('change', renderRecords);
+      $('clearFilters').addEventListener('click', clearFilters);
+      $('exportButton').addEventListener('click', exportCsv);
+      renderAll();
+      setView('dashboard');
+    }
+    init();
+  })();
+  </script>
+</body>
+</html>
